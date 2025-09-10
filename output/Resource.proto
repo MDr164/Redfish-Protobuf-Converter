@@ -1,0 +1,294 @@
+syntax = "proto3";
+package Redfish.Resource;
+option go_package="Redfish/Resource";
+
+import "odata.proto";
+import "google/protobuf/descriptor.proto";
+
+extend google.protobuf.EnumValueOptions {
+    optional enum_json_name json_name = 5000;
+}
+
+message enum_json_name {
+    string Name = 1;
+}
+
+//
+// Service Definition
+//
+
+service ResourceProtoService {
+    rpc GetResource (GetResourceRequest) returns (GetResourceResponse) {}
+}
+
+
+message GetResourceRequest {
+    Redfish.odata.idRef id = 1;
+}
+
+message GetResourceResponse {
+    Resource Resource = 1;
+}
+
+//
+// Enum Definitions
+//
+enum Health {
+    HEALTH_UNSPECIFIED = 0 [(json_name) = { Name: "UNSPECIFIED" }]; // Unspecified enum value. Ensures option 0 is a safe default.
+    HEALTH_OK = 1 [(json_name) = { Name: "OK" }]; // Normal.
+    HEALTH_WARNING = 2 [(json_name) = { Name: "Warning" }]; // A condition requires attention.
+    HEALTH_CRITICAL = 3 [(json_name) = { Name: "Critical" }]; // A critical condition requires immediate attention.
+}
+
+enum IndicatorLED {
+    INDICATOR_LED_UNSPECIFIED = 0 [(json_name) = { Name: "UNSPECIFIED" }]; // Unspecified enum value. Ensures option 0 is a safe default.
+    INDICATOR_LED_LIT = 1 [(json_name) = { Name: "Lit" }]; // The indicator LED is lit.
+    INDICATOR_LED_BLINKING = 2 [(json_name) = { Name: "Blinking" }]; // The indicator LED is blinking.
+    INDICATOR_LED_OFF = 3 [(json_name) = { Name: "Off" }]; // The indicator LED is off.
+}
+
+enum PowerState {
+    POWER_STATE_UNSPECIFIED = 0 [(json_name) = { Name: "UNSPECIFIED" }]; // Unspecified enum value. Ensures option 0 is a safe default.
+    POWER_STATE_ON = 1 [(json_name) = { Name: "On" }]; // The resource is powered on.
+    POWER_STATE_OFF = 2 [(json_name) = { Name: "Off" }]; // The resource is powered off.  The components within the resource might continue to have AUX power.
+    POWER_STATE_POWERING_ON = 3 [(json_name) = { Name: "PoweringOn" }]; // A temporary state between off and on.  The components within the resource can take time to process the power on action.
+    POWER_STATE_POWERING_OFF = 4 [(json_name) = { Name: "PoweringOff" }]; // A temporary state between on and off.  The components within the resource can take time to process the power off action.
+    POWER_STATE_PAUSED = 5 [(json_name) = { Name: "Paused" }]; // The resource is paused.
+}
+
+enum ResetType {
+    RESET_TYPE_UNSPECIFIED = 0 [(json_name) = { Name: "UNSPECIFIED" }]; // Unspecified enum value. Ensures option 0 is a safe default.
+    RESET_TYPE_ON = 1 [(json_name) = { Name: "On" }]; // Turn on the unit.
+    RESET_TYPE_FORCE_OFF = 2 [(json_name) = { Name: "ForceOff" }]; // Turn off the unit immediately (non-graceful shutdown).
+    RESET_TYPE_GRACEFUL_SHUTDOWN = 3 [(json_name) = { Name: "GracefulShutdown" }]; // Shut down gracefully and power off.
+    RESET_TYPE_GRACEFUL_RESTART = 4 [(json_name) = { Name: "GracefulRestart" }]; // Shut down gracefully and restart the unit.
+    RESET_TYPE_FORCE_RESTART = 5 [(json_name) = { Name: "ForceRestart" }]; // Shut down immediately and non-gracefully and restart the unit.
+    RESET_TYPE_NMI = 6 [(json_name) = { Name: "Nmi" }]; // Generate a diagnostic interrupt, which is usually an NMI on x86 systems, to stop normal operations, complete diagnostic actions, and, typically, halt the system.
+    RESET_TYPE_FORCE_ON = 7 [(json_name) = { Name: "ForceOn" }]; // Turn on the unit immediately.
+    RESET_TYPE_PUSH_POWER_BUTTON = 8 [(json_name) = { Name: "PushPowerButton" }]; // Simulate the pressing of the physical power button on this unit.
+    RESET_TYPE_POWER_CYCLE = 9 [(json_name) = { Name: "PowerCycle" }]; // Power cycle the unit.  Behaves like a power removal, followed by a power restore to the resource.
+    RESET_TYPE_SUSPEND = 10 [(json_name) = { Name: "Suspend" }]; // Write the state of the unit to disk before powering off.  This allows for the state to be restored when powered back on.
+    RESET_TYPE_PAUSE = 11 [(json_name) = { Name: "Pause" }]; // Pause execution on the unit but do not remove power.  This is typically a feature of virtual machine hypervisors.
+    RESET_TYPE_RESUME = 12 [(json_name) = { Name: "Resume" }]; // Resume execution on the paused unit.  This is typically a feature of virtual machine hypervisors.
+    RESET_TYPE_FULL_POWER_CYCLE = 13 [(json_name) = { Name: "FullPowerCycle" }]; // Full power cycle the unit.  Behaves like removing utility lines, followed by restoring utility lines to the resource.
+}
+
+enum State {
+    STATE_UNSPECIFIED = 0 [(json_name) = { Name: "UNSPECIFIED" }]; // Unspecified enum value. Ensures option 0 is a safe default.
+    STATE_ENABLED = 1 [(json_name) = { Name: "Enabled" }]; // This function or resource is enabled.
+    STATE_DISABLED = 2 [(json_name) = { Name: "Disabled" }]; // This function or resource is disabled.
+    STATE_STANDBY_OFFLINE = 3 [(json_name) = { Name: "StandbyOffline" }]; // This function or resource is enabled but awaits an external action to activate it.
+    STATE_STANDBY_SPARE = 4 [(json_name) = { Name: "StandbySpare" }]; // This function or resource is part of a redundancy set and awaits a failover or other external action to activate it.
+    STATE_IN_TEST = 5 [(json_name) = { Name: "InTest" }]; // This function or resource is undergoing testing or is in the process of capturing information for debugging.
+    STATE_STARTING = 6 [(json_name) = { Name: "Starting" }]; // This function or resource is starting.
+    STATE_ABSENT = 7 [(json_name) = { Name: "Absent" }]; // This function or device is not currently present or detected.  This resource represents a capability or an available location where a device can be installed.
+    STATE_UNAVAILABLE_OFFLINE = 8 [(json_name) = { Name: "UnavailableOffline" }]; // This function or resource is present but cannot be used.
+    STATE_DEFERRING = 9 [(json_name) = { Name: "Deferring" }]; // The element does not process any commands but queues new requests.
+    STATE_QUIESCED = 10 [(json_name) = { Name: "Quiesced" }]; // The element is enabled but only processes a restricted set of commands.
+    STATE_UPDATING = 11 [(json_name) = { Name: "Updating" }]; // The element is updating and might be unavailable or degraded.
+    STATE_QUALIFIED = 12 [(json_name) = { Name: "Qualified" }]; // The element quality is within the acceptable range of operation.
+    STATE_DEGRADED = 13 [(json_name) = { Name: "Degraded" }]; // The function or resource is degraded.
+}
+
+enum DurableNameFormat {
+    DURABLE_NAME_FORMAT_UNSPECIFIED = 0 [(json_name) = { Name: "UNSPECIFIED" }]; // Unspecified enum value. Ensures option 0 is a safe default.
+    DURABLE_NAME_FORMAT_N_A_A = 1 [(json_name) = { Name: "NAA" }]; // The Name Address Authority (NAA) format.
+    DURABLE_NAME_FORMAT_I_Q_N = 2 [(json_name) = { Name: "iQN" }]; // The iSCSI Qualified Name (iQN).
+    DURABLE_NAME_FORMAT_F_C__W_W_N = 3 [(json_name) = { Name: "FC_WWN" }]; // The Fibre Channel (FC) World Wide Name (WWN).
+    DURABLE_NAME_FORMAT_UUID = 4 [(json_name) = { Name: "UUID" }]; // The Universally Unique Identifier (UUID).
+    DURABLE_NAME_FORMAT_E_U_I = 5 [(json_name) = { Name: "EUI" }]; // The IEEE-defined 64-bit Extended Unique Identifier (EUI).
+    DURABLE_NAME_FORMAT_N_Q_N = 6 [(json_name) = { Name: "NQN" }]; // The NVMe Qualified Name (NQN).
+    DURABLE_NAME_FORMAT_N_SID = 7 [(json_name) = { Name: "NSID" }]; // The NVM Namespace Identifier (NSID).
+    DURABLE_NAME_FORMAT_N_G_U_ID = 8 [(json_name) = { Name: "NGUID" }]; // The Namespace Globally Unique Identifier (NGUID).
+    DURABLE_NAME_FORMAT_MAC_ADDRESS = 9 [(json_name) = { Name: "MACAddress" }]; // The media access control address (MAC address).
+    DURABLE_NAME_FORMAT_G_C_X_L_ID = 10 [(json_name) = { Name: "GCXLID" }]; // The globally unique CXL logical device identifier (GCXLID).
+}
+
+enum LocationType {
+    LOCATION_TYPE_UNSPECIFIED = 0 [(json_name) = { Name: "UNSPECIFIED" }]; // Unspecified enum value. Ensures option 0 is a safe default.
+    LOCATION_TYPE_SLOT = 1 [(json_name) = { Name: "Slot" }]; // A slot.
+    LOCATION_TYPE_BAY = 2 [(json_name) = { Name: "Bay" }]; // A bay.
+    LOCATION_TYPE_CONNECTOR = 3 [(json_name) = { Name: "Connector" }]; // A connector or port.
+    LOCATION_TYPE_SOCKET = 4 [(json_name) = { Name: "Socket" }]; // A socket.
+    LOCATION_TYPE_BACKPLANE = 5 [(json_name) = { Name: "Backplane" }]; // A backplane.
+    LOCATION_TYPE_EMBEDDED = 6 [(json_name) = { Name: "Embedded" }]; // Embedded within a part.
+}
+
+enum Orientation {
+    ORIENTATION_UNSPECIFIED = 0 [(json_name) = { Name: "UNSPECIFIED" }]; // Unspecified enum value. Ensures option 0 is a safe default.
+    ORIENTATION_FRONT_TO_BACK = 1 [(json_name) = { Name: "FrontToBack" }]; // The ordering for `LocationOrdinalValue` is front to back.
+    ORIENTATION_BACK_TO_FRONT = 2 [(json_name) = { Name: "BackToFront" }]; // The ordering for the LocationOrdinalValue is back to front.
+    ORIENTATION_TOP_TO_BOTTOM = 3 [(json_name) = { Name: "TopToBottom" }]; // The ordering for the LocationOrdinalValue is top to bottom.
+    ORIENTATION_BOTTOM_TO_TOP = 4 [(json_name) = { Name: "BottomToTop" }]; // The ordering for `LocationOrdinalValue` is bottom to top.
+    ORIENTATION_LEFT_TO_RIGHT = 5 [(json_name) = { Name: "LeftToRight" }]; // The ordering for the LocationOrdinalValue is left to right.
+    ORIENTATION_RIGHT_TO_LEFT = 6 [(json_name) = { Name: "RightToLeft" }]; // The ordering for the LocationOrdinalValue is right to left.
+}
+
+enum RackUnits {
+    RACK_UNITS_UNSPECIFIED = 0 [(json_name) = { Name: "UNSPECIFIED" }]; // Unspecified enum value. Ensures option 0 is a safe default.
+    RACK_UNITS_OPEN_U = 1 [(json_name) = { Name: "OpenU" }]; // A rack unit that is equal to 48 mm (1.89 in).
+    RACK_UNITS_E_I_A_310 = 2 [(json_name) = { Name: "EIA_310" }]; // A rack unit that is equal to 1.75 in (44.45 mm).
+}
+
+enum Reference {
+    REFERENCE_UNSPECIFIED = 0 [(json_name) = { Name: "UNSPECIFIED" }]; // Unspecified enum value. Ensures option 0 is a safe default.
+    REFERENCE_TOP = 1 [(json_name) = { Name: "Top" }]; // The part is in the top of the unit.
+    REFERENCE_BOTTOM = 2 [(json_name) = { Name: "Bottom" }]; // The part is in the bottom of the unit.
+    REFERENCE_FRONT = 3 [(json_name) = { Name: "Front" }]; // The part is in the front of the unit.
+    REFERENCE_REAR = 4 [(json_name) = { Name: "Rear" }]; // The part is in the rear of the unit.
+    REFERENCE_LEFT = 5 [(json_name) = { Name: "Left" }]; // The part is on the left side of the unit.
+    REFERENCE_RIGHT = 6 [(json_name) = { Name: "Right" }]; // The part is on the right side of the unit.
+    REFERENCE_MIDDLE = 7 [(json_name) = { Name: "Middle" }]; // The part is in the middle of the unit.
+}
+
+//
+// Message Definitions
+//
+message Condition {
+    optional Redfish.odata.idRef log_entry = 1 [json_name = "LogEntry"]; // The link to the log entry created for this condition.['LogEntry', 'LogEntry']
+    optional string message = 2 [json_name = "Message"]; // The human-readable message for this condition.
+    repeated string message_args = 3 [json_name = "MessageArgs"]; // An array of message arguments that are substituted for the arguments in the message when looked up in the message registry.
+    optional string message_id = 4 [json_name = "MessageId"]; // The identifier for the message.
+    optional Redfish.odata.idRef origin_of_condition = 5 [json_name = "OriginOfCondition"]; // A link to the resource or object that originated the condition.
+    optional string resolution = 6 [json_name = "Resolution"]; // Suggestions on how to resolve the condition.
+    repeated Redfish.odata.idRef resolution_steps = 7 [json_name = "ResolutionSteps"]; // The list of recommended steps to resolve the condition.['ResolutionStep', 'ResolutionStep']
+    optional Health severity = 8 [json_name = "Severity"]; // The severity of the condition.
+    optional string timestamp = 9 [json_name = "Timestamp"]; // The time the condition occurred.
+    optional string user_authentication_source = 10 [json_name = "UserAuthenticationSource"]; // The source of authentication for the username property associated with the condition.
+    optional string username = 11 [json_name = "Username"]; // The username of the account associated with the condition.
+}
+
+message Description {
+    optional string description = 1 [json_name = "Description"]; // The description of this resource.  Used for commonality in the schema definitions.
+}
+
+message Id {
+    optional string id = 1 [json_name = "Id"]; // The unique identifier for this resource within the collection of similar resources.
+}
+
+message Identifier {
+    optional string durable_name = 1 [json_name = "DurableName"]; // The world-wide, persistent name of the resource.
+    optional DurableNameFormat durable_name_format = 2 [json_name = "DurableNameFormat"]; // The format of the durable name property.
+}
+
+message Location {
+    optional float altitude_meters = 1 [json_name = "AltitudeMeters"]; // The altitude of the resource in meters.
+    repeated ContactInfo contacts = 2 [json_name = "Contacts"]; // An array of contact information.
+    optional string info = 3 [json_name = "Info"]; // The location of the resource.
+    optional string info_format = 4 [json_name = "InfoFormat"]; // The format of the `Info` property.
+    optional float latitude = 5 [json_name = "Latitude"]; // The latitude of the resource.
+    optional float longitude = 6 [json_name = "Longitude"]; // The longitude of the resource in degree units.
+    optional PartLocation part_location = 7 [json_name = "PartLocation"]; // The part location for a resource within an enclosure.
+    optional string part_location_context = 8 [json_name = "PartLocationContext"]; // Human-readable string to enable differentiation between `PartLocation` values for parts in the same enclosure, which might include hierarchical information of containing `PartLocation` values for the part.
+    optional PhysicalAddress physical_address = 9 [json_name = "PhysicalAddress"]; // The physical address for a resource.
+    optional Placement placement = 10 [json_name = "Placement"]; // A place within the addressed location.
+    optional PostalAddress postal_address = 11 [json_name = "PostalAddress"]; // The postal address of the addressed resource.
+}
+
+message Name {
+    optional string name = 1 [json_name = "Name"]; // The name of the resource or array member.
+}
+
+message ReferenceableMember {
+    optional Redfish.odata.id odataid = 1 [json_name = "@odata.id"];
+    optional string member_id = 2 [json_name = "MemberId"]; // The unique identifier for the member within an array.
+}
+
+message ResourceCollection {
+    optional Redfish.odata.context odatacontext = 1 [json_name = "@odata.context"];
+    optional Redfish.odata.etag odataetag = 2 [json_name = "@odata.etag"];
+    optional Redfish.odata.id odataid = 3 [json_name = "@odata.id"];
+    optional Redfish.odata.type odatatype = 4 [json_name = "@odata.type"];
+    optional Description description = 5 [json_name = "Description"];
+    optional Name name = 6 [json_name = "Name"];
+}
+
+message Status {
+    repeated Condition conditions = 1 [json_name = "Conditions"]; // Conditions in this resource that require attention.
+    optional Health health = 2 [json_name = "Health"]; // The health state of this resource in the absence of its dependent resources.
+    optional Health health_rollup = 3 [json_name = "HealthRollup"]; // The overall health state from the view of this resource.
+    optional State state = 4 [json_name = "State"]; // The state of the resource.
+}
+
+message UUID {
+    optional string uuid = 1 [json_name = "UUID"];
+}
+
+message ContactInfo {
+    optional string contact_name = 1 [json_name = "ContactName"]; // Name of this contact.
+    optional string email_address = 2 [json_name = "EmailAddress"]; // Email address for this contact.
+    optional string phone_number = 3 [json_name = "PhoneNumber"]; // Phone number for this contact.
+}
+
+message PartLocation {
+    optional int32 location_ordinal_value = 1 [json_name = "LocationOrdinalValue"]; // The number that represents the location of the part.  For example, if `LocationType` is `Slot` and this unit is in slot 2, the LocationOrdinalValue is `2`.
+    optional LocationType location_type = 2 [json_name = "LocationType"]; // The type of location of the part.
+    optional Orientation orientation = 3 [json_name = "Orientation"]; // The orientation for the ordering of the slot enumeration used by the `LocationOrdinalValue` property.
+    optional Reference reference = 4 [json_name = "Reference"]; // The reference point for the part location.  Provides guidance about the general location of the part.
+    optional string service_label = 5 [json_name = "ServiceLabel"]; // The label of the part location, such as a silk-screened name or a printed label.
+}
+
+message PhysicalAddress {
+    optional string city = 1 [json_name = "City"]; // City, township, or shi (JP).
+    optional string country = 2 [json_name = "Country"]; // The country.
+    optional string iso_country_code = 3 [json_name = "ISOCountryCode"]; // The ISO 3166-1 country code.
+    optional string iso_subdivision_code = 4 [json_name = "ISOSubdivisionCode"]; // ISO 3166-2 subdivision code.
+    optional string postal_code = 5 [json_name = "PostalCode"]; // The postal code.
+    optional string state_or_province = 6 [json_name = "StateOrProvince"]; // State or province.
+    optional string street_address = 7 [json_name = "StreetAddress"]; // The street-level address, including building, room, or other identifiers.
+}
+
+message Placement {
+    optional string additional_info = 1 [json_name = "AdditionalInfo"]; // Area designation or other additional info.
+    optional string rack = 2 [json_name = "Rack"]; // The name of a rack location within a row.
+    optional int32 rack_offset = 3 [json_name = "RackOffset"]; // The vertical location of the item, in terms of RackOffsetUnits.
+    optional RackUnits rack_offset_units = 4 [json_name = "RackOffsetUnits"]; // The type of rack units in use.
+    optional string row = 5 [json_name = "Row"]; // The name of the row.
+}
+
+message PostalAddress {
+    optional string additional_code = 1 [json_name = "AdditionalCode"]; // The additional code.
+    optional string additional_info = 2 [json_name = "AdditionalInfo"]; // The room designation or other additional information.
+    optional string building = 3 [json_name = "Building"]; // The name of the building.
+    optional string city = 4 [json_name = "City"]; // City, township, or shi (JP).
+    optional string community = 5 [json_name = "Community"]; // The postal community name.
+    optional string country = 6 [json_name = "Country"]; // The country.
+    optional string district = 7 [json_name = "District"]; // A county, parish, gun (JP), or district (IN).
+    optional string division = 8 [json_name = "Division"]; // City division, borough, city district, ward, or chou (JP).
+    optional string floor = 9 [json_name = "Floor"]; // The floor.
+    optional string gps_coords = 10 [json_name = "GPSCoords"]; // The GPS coordinates of the part.
+    optional int32 house_number = 11 [json_name = "HouseNumber"]; // The numeric portion of house number.
+    optional string house_number_suffix = 12 [json_name = "HouseNumberSuffix"]; // The house number suffix.
+    optional string landmark = 13 [json_name = "Landmark"]; // The landmark.
+    optional string leading_street_direction = 14 [json_name = "LeadingStreetDirection"]; // A leading street direction.
+    optional string location = 15 [json_name = "Location"]; // The room designation or other additional information.
+    optional string name = 16 [json_name = "Name"]; // The name.
+    optional string neighborhood = 17 [json_name = "Neighborhood"]; // Neighborhood or block.
+    optional string p_o_box = 18 [json_name = "POBox"]; // The post office box (PO box).
+    optional string place_type = 19 [json_name = "PlaceType"]; // The description of the type of place that is addressed.
+    optional string postal_code = 20 [json_name = "PostalCode"]; // The postal code or zip code.
+    optional string road = 21 [json_name = "Road"]; // The primary road or street.
+    optional string road_branch = 22 [json_name = "RoadBranch"]; // The road branch.
+    optional string road_post_modifier = 23 [json_name = "RoadPostModifier"]; // The road post-modifier.
+    optional string road_pre_modifier = 24 [json_name = "RoadPreModifier"]; // The road pre-modifier.
+    optional string road_section = 25 [json_name = "RoadSection"]; // The road section.
+    optional string road_sub_branch = 26 [json_name = "RoadSubBranch"]; // The road sub branch.
+    optional string room = 27 [json_name = "Room"]; // The name or number of the room.
+    optional string seat = 28 [json_name = "Seat"]; // The seat, such as the desk, cubicle, or workstation.
+    optional string street = 29 [json_name = "Street"]; // Street name.
+    optional string street_suffix = 30 [json_name = "StreetSuffix"]; // Avenue, Platz, Street, Circle.
+    optional string territory = 31 [json_name = "Territory"]; // A top-level subdivision within a country.
+    optional string trailing_street_suffix = 32 [json_name = "TrailingStreetSuffix"]; // A trailing street suffix.
+    optional string unit = 33 [json_name = "Unit"]; // The name or number of the apartment unit or suite.
+}
+
+message Resource {
+    optional Redfish.odata.context odatacontext = 1 [json_name = "@odata.context"];
+    optional Redfish.odata.etag odataetag = 2 [json_name = "@odata.etag"];
+    optional Redfish.odata.id odataid = 3 [json_name = "@odata.id"];
+    optional Redfish.odata.type odatatype = 4 [json_name = "@odata.type"];
+    optional Description description = 5 [json_name = "Description"];
+    optional Id id = 6 [json_name = "Id"];
+    optional Name name = 7 [json_name = "Name"];
+}
+

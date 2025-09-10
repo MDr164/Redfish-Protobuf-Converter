@@ -1,9 +1,3 @@
-# Ignore schema
-schema/*
-
-# Ignore output folder
-output/*
-go-output/*
 
 # Byte-compiled / optimized / DLL files
 __pycache__/

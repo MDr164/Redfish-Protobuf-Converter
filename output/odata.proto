@@ -1,0 +1,35 @@
+syntax = "proto3";
+package Redfish.odata;
+option go_package="Redfish/odata";
+
+//
+// Message Definitions
+//
+message context {
+    string context = 1 [json_name = "context"]; // The OData description of a payload.
+}
+
+message id {
+    string id = 1 [json_name = "id"]; // The unique identifier for a resource.
+}
+
+message idRef {
+    id odataid = 1 [json_name = "@odata.id"];
+}
+
+message type {
+    string type = 1 [json_name = "type"]; // The type of a resource.
+}
+
+message count {
+    int32 count = 1 [json_name = "count"]; // The number of items in a collection.
+}
+
+message etag {
+    string etag = 1 [json_name = "etag"]; // The current ETag of the resource.
+}
+
+message nextLink {
+    string next_link = 1 [json_name = "nextLink"]; // The URI to the resource containing the next set of partial members.
+}
+
