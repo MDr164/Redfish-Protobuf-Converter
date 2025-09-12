@@ -1,3 +1,7 @@
+# Redfish Protobuf Converter
+
+Copyright 2025 DMTF.  All rights reserved.
+
 Python utility to convert Redfish JSON Schema into .proto definitions.
 
 Inside the schema directory, there are JSON files which collectively define the Redfish schema.

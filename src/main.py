@@ -1,4 +1,7 @@
-# See README.md for explanation
+#! /usr/bin/python
+# Copyright Notice:
+# Copyright 2025 DMTF. All rights reserved.
+# License: BSD 3-Clause License. For full text see link: https://github.com/DMTF/Redfish-Protobuf-Converter/blob/main/LICENSE.md
 
 import json
 import os

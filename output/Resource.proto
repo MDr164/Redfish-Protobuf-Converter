@@ -1,3 +1,7 @@
+// Copyright Notice:
+// Copyright 2025 DMTF. All rights reserved.
+// License: BSD 3-Clause License. For full text see link: https://github.com/DMTF/Redfish-Protobuf-Converter/blob/main/LICENSE.md
+
 syntax = "proto3";
 package Redfish.Resource;
 option go_package="Redfish/Resource";
