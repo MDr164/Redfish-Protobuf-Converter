@@ -579,6 +579,27 @@ class JSONtoProto:
 
         return "".join("_" + c.lower() if c.isupper() else c for c in (temp_string[0].lower() + temp_string[1:]))
 
+    def schema_to_package_name(self, schema_name):
+        """
+        Convert schema name to lowercase package name.
+        Example: AccelerationFunction -> acceleration_function
+        """
+        return self.title_to_snake(schema_name).lower()
+
+    def schema_to_dir_name(self, schema_name):
+        """
+        Convert schema name to directory name (same as package).
+        Example: AccelerationFunction -> acceleration_function
+        """
+        return self.schema_to_package_name(schema_name)
+
+    def schema_to_file_name(self, schema_name):
+        """
+        Convert schema name to file name.
+        Example: AccelerationFunction -> acceleration_function
+        """
+        return self.schema_to_package_name(schema_name)
+
     def render_proto_file(self, schema_name):
         schema_dir = os.path.join(PROTO_LOCATION, schema_name)
         os.makedirs(schema_dir, exist_ok=True)
