@@ -12,16 +12,41 @@ Python utility that converts DMTF Redfish JSON Schema files into Protocol Buffer
 # Install dependencies
 uv pip install -r requirements.txt
 
-# Convert all schemas (clears previous output first)
-find ./output/ -name "*.proto" ! -name "odata.proto" ! -name "Resource.proto" -delete
-python src/main.py
+# Fetch latest Redfish schemas from DMTF
+make fetch-schemas
+# or: python src/fetch_schemas.py
 
-# Convert a single schema
-python src/main.py SchemaName
+# Generate proto files from schemas
+make generate-protos
+# or: python src/main.py  # all schemas
+# or: python src/main.py SchemaName  # single schema
 
-# Generate Go code from proto files (requires protoc and Go plugins)
-protoc --go-grpc_out=go-output/ --proto_path=output/ --go_out=go-output/ $(find ./output/ -name "*.proto")
+# Lint proto files with buf
+make lint-protos
+# or: buf lint output/
+
+# Generate Go/Python code from protos
+make generate-code
+# or: buf generate
+
+# Complete pipeline (fetch + generate + lint + codegen)
+make all
 ```
+
+## Buf Configuration
+
+**`buf.yaml`** - Module configuration with linting rules
+- Uses STANDARD lint rules with Redfish-specific exceptions
+- FIELD_LOWER_SNAKE_CASE disabled (Redfish uses varied naming)
+- Breaking change detection enabled
+
+**`buf.gen.yaml`** - Code generation configuration
+- Generates Go code with gRPC support to `gen/go/`
+- Generates Python code with type stubs to `gen/python/`
+- Uses remote plugins from buf.build registry
+
+**`buf.work.yaml`** - Workspace configuration
+- Defines `output/` as the buf module directory
 
 ## Architecture
 
@@ -50,6 +75,15 @@ protoc --go-grpc_out=go-output/ --proto_path=output/ --go_out=go-output/ $(find 
 ### Manual Proto Files
 
 `output/odata.proto` and `output/Resource.proto` are manually maintained (not generated). They define base types like `idRef`, common enums like `Health`, and custom proto extensions for JSON name mapping.
+
+### Code Generation
+
+Buf handles all language-specific code generation via `buf.gen.yaml`:
+- Go: Uses protocolbuffers/go and grpc/go plugins
+- Python: Uses protocolbuffers/python and grpc/python plugins
+- Output: `gen/{language}/` directories
+
+The Python converter no longer includes language-specific options (like `go_package`) in generated proto files - buf manages these through its configuration.
 
 ### Key Data Structures
 
