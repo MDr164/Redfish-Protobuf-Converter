@@ -498,40 +498,42 @@ class JSONtoProto:
 
                     if ref:
                         link = self.parse_schema_ref(schema_name, ref)
-                        # Above returns tuple (base, definition)
+                        # Above returns tuple (base_schema, definition_name)
 
-                        if link[0] == "odata":
-                            # Special case odata reference, reformat and include
-                            working_property[0] += "Redfish.odata." + self.reformat_odata_property(link[1])
+                        # Convert schema names to lowercase for package references
+                        base_lower = link[0].lower()
+                        schema_lower = schema_name.lower()
 
-                        # Definition of Links are always idRefs, avoid circular import
+                        if base_lower == "odata":
+                            # Special case odata reference - use lowercase package
+                            odata_type = self.reformat_odata_property(link[1])
+                            working_property[0] += f"redfish.odata.{odata_type}"
+
+                        # Definition of Links are always IdRefs, avoid circular import
                         elif definition_name == "Links":
-                            working_property[0] += "Redfish.odata.id"
+                            working_property[0] += "redfish.odata.IdRef"
 
-                        # If base is current schema, make local reference
-                        elif link[0] == schema_name:
+                        # If base is current schema, make local reference (no package prefix)
+                        elif base_lower == schema_lower:
                             working_property[0] += f"{link[1]}"
 
-                        elif link[0] == link[1]:
+                        elif base_lower == link[1].lower():
                             # Base and definition are same, but not the current schema
-                            # Case external ref from different schema, WILL BE an idRef
-                            # print("here!", schema_name, property_name, link)
-                            working_property[0] += "Redfish.odata.id"
+                            # Case external ref from different schema, WILL BE an IdRef
+                            working_property[0] += "redfish.odata.IdRef"
 
-                        elif link[0] != link[1]:
+                        elif base_lower != link[1].lower():
                             # Base and definition are different, not defined in this schema
                             # Referencing a definition/enum from another schema
-                            # Reference its type explicitly, NOT an idRef
+                            # Reference its type explicitly with lowercase package, NOT an IdRef
 
                             # Ensure we have this schema defined:
                             if link[0] in self.proto_dict:
-                                working_property[0] += f"Redfish.{link[0]}.{link[1]}"
-
-                                if f"{link[0]}.proto" not in self.proto_dict[schema_name]["imports"]:
-                                    self.proto_dict[schema_name]["imports"].append(f"{link[0]}.proto")
+                                foreign_package = self.schema_to_package_name(link[0])
+                                working_property[0] += f"redfish.{foreign_package}.{link[1]}"
                             else:
-                                print(f"Warning! Falling back to idRef for unknown schema {link[0]} on property {property_name} in definition {definition_name} from schema {schema_name}")
-                                working_property[0] += "Redfish.odata.id"
+                                print(f"Warning! Falling back to IdRef for unknown schema {link[0]} on property {property_name} in definition {definition_name} from schema {schema_name}")
+                                working_property[0] += "redfish.odata.IdRef"
 
                         else:
                             raise NotImplementedError(f"Ran into unknown case processing ref for schema {schema_name}: {ref}")
@@ -666,23 +668,33 @@ class JSONtoProto:
             for field in message[1]:
                 field_type = field[0]
 
-                # Check for odata types (format: redfish.odata.Type or Redfish.odata.type)
-                if "odata" in field_type.lower() and ("redfish.odata." in field_type.lower() or field_type.startswith("Redfish.odata.")):
+                # Check for odata types (format: redfish.odata.Type)
+                if field_type.startswith("redfish.odata."):
                     message_imports.add("redfish/odata/odata.proto")
 
-                # Check for resource types
-                elif "resource" in field_type.lower() and ("redfish.resource." in field_type.lower() or field_type.startswith("Redfish.Resource.") or field_type.startswith("Redfish.resource.")):
+                # Check for resource types (format: redfish.resource.Type)
+                elif field_type.startswith("redfish.resource."):
                     message_imports.add("redfish/resource/resource.proto")
 
-                # Check for cross-schema references (format: Redfish.{Schema}.{Type})
-                elif field_type.startswith("Redfish.") and "." in field_type[8:]:
+                # Check for cross-schema references (format: redfish.{package}.{Type})
+                elif field_type.startswith("redfish.") and "." in field_type[8:]:
                     parts = field_type.split(".")
-                    foreign_schema = parts[1]
+                    foreign_package = parts[1]
                     # Don't import self, odata, or resource
-                    if foreign_schema.lower() not in [schema_name.lower(), "odata", "resource"]:
-                        foreign_dir = self.schema_to_dir_name(foreign_schema)
-                        foreign_file = self.schema_to_file_name(foreign_schema)
-                        message_imports.add(f"redfish/{foreign_dir}/{foreign_file}.proto")
+                    if foreign_package.lower() not in [self.schema_to_package_name(schema_name).lower(), "odata", "resource"]:
+                        # Convert package name to schema name for lookup
+                        # We need to find the schema that matches this package
+                        # For now, check if there's a matching schema in proto_dict
+                        foreign_schema = None
+                        for schema in self.proto_dict.keys():
+                            if self.schema_to_package_name(schema) == foreign_package:
+                                foreign_schema = schema
+                                break
+
+                        if foreign_schema:
+                            foreign_dir = self.schema_to_dir_name(foreign_schema)
+                            foreign_file = self.schema_to_file_name(foreign_schema)
+                            message_imports.add(f"redfish/{foreign_dir}/{foreign_file}.proto")
 
         # Write messages file
         with open(messages_file_path, "w", encoding="utf-8") as mf:
