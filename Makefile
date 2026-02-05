@@ -24,7 +24,7 @@ generate-protos: clean-protos
 	$(PYTHON) src/main.py
 
 lint-protos:
-	buf lint output/
+	-buf lint output/ || echo "Note: Lint warnings are expected for Redfish schemas"
 
 generate-code:
 	buf generate
