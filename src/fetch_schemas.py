@@ -9,6 +9,7 @@ import zipfile
 import shutil
 import requests
 from pathlib import Path
+from datetime import datetime
 
 SCHEMA_URL = "https://www.dmtf.org/sites/default/files/standards/documents/DSP8010_2025.4.zip"
 SCHEMA_DIR = "schema"
@@ -87,6 +88,17 @@ def fetch_schemas(url=SCHEMA_URL, force=False):
     except zipfile.BadZipFile as e:
         print(f"Error extracting schema bundle: {e}", file=sys.stderr)
         sys.exit(1)
+
+    # Write version info
+    version_file = schema_path / "VERSION"
+    version_info = f"""DMTF Redfish Schema Bundle
+Version: {os.path.basename(url).replace('.zip', '')}
+Downloaded: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}
+URL: {url}
+File count: {len([f for f in json_schema_files if os.path.basename(f)])}
+"""
+    version_file.write_text(version_info)
+    print(f"Version info written to {version_file}")
 
     # Cleanup
     print("Cleaning up...")
