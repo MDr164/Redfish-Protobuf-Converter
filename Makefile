@@ -17,7 +17,7 @@ fetch-schemas:
 	$(PYTHON) src/fetch_schemas.py
 
 clean-protos:
-	find ./output/ -name "*.proto" ! -name "odata.proto" ! -name "Resource.proto" -delete
+	find output/redfish/ -mindepth 1 -maxdepth 1 -type d ! -name odata ! -name resource -exec rm -rf {} +
 	find ./output/ -type d -empty -delete
 
 generate-protos: clean-protos
@@ -31,7 +31,7 @@ generate-code:
 
 clean:
 	rm -rf gen/ go-output/ downloads/
-	find ./output/ -name "*.proto" ! -name "odata.proto" ! -name "Resource.proto" -delete
+	find output/redfish/ -mindepth 1 -maxdepth 1 -type d ! -name odata ! -name resource -exec rm -rf {} +
 
 all: fetch-schemas generate-protos lint-protos generate-code
 	@echo "Build complete!"

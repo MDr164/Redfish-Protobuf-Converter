@@ -30,15 +30,21 @@ def test_proto_generation():
         sys.exit(1)
 
     # Check output exists
-    output_dir = Path("output/Chassis")
+    output_dir = Path("output/redfish/chassis")
     if not output_dir.exists():
         print("FAIL: Output directory not created")
         sys.exit(1)
 
     # Check for service file
-    service_file = output_dir / "services" / "Chassis_service.proto"
+    service_file = output_dir / "chassis_service.proto"
     if not service_file.exists():
         print(f"FAIL: Service file not found: {service_file}")
+        sys.exit(1)
+
+    # Check for main proto file
+    main_file = output_dir / "chassis.proto"
+    if not main_file.exists():
+        print(f"FAIL: Main proto file not found: {main_file}")
         sys.exit(1)
 
     # Verify proto syntax
@@ -47,12 +53,18 @@ def test_proto_generation():
         print("FAIL: Proto file missing syntax declaration")
         sys.exit(1)
 
-    if "package Redfish.Chassis" not in content:
-        print("FAIL: Proto file missing package declaration")
+    if "package redfish.chassis" not in content:
+        print("FAIL: Proto file has wrong package declaration")
+        print(f"Found: {[line for line in content.split('\\n') if 'package' in line]}")
+        sys.exit(1)
+
+    # Check for lowercase package (no uppercase)
+    if "package Redfish." in content:
+        print("FAIL: Proto file has uppercase package name")
         sys.exit(1)
 
     # Check buf lint runs (may have errors since we only generated one schema)
-    print("Running buf lint...")
+    print("Linting protos...")
     result = subprocess.run(
         ["buf", "lint", "output/"],
         capture_output=True,
