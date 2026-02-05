@@ -601,15 +601,10 @@ class JSONtoProto:
         return self.schema_to_package_name(schema_name)
 
     def render_proto_file(self, schema_name):
-        schema_dir = os.path.join(PROTO_LOCATION, schema_name)
+        # Create directory: output/redfish/{schema}/
+        schema_dir_name = self.schema_to_dir_name(schema_name)
+        schema_dir = os.path.join(PROTO_LOCATION, "redfish", schema_dir_name)
         os.makedirs(schema_dir, exist_ok=True)
-
-        services_dir = os.path.join(schema_dir, "services")
-        enums_dir = os.path.join(schema_dir, "enums")
-        messages_dir = os.path.join(schema_dir, "messages")
-        os.makedirs(services_dir, exist_ok=True)
-        os.makedirs(enums_dir, exist_ok=True)
-        os.makedirs(messages_dir, exist_ok=True)
 
         def generate_imports(needed_imports):
             """Generate import statements from set of import paths."""
@@ -625,14 +620,109 @@ class JSONtoProto:
                 f'package redfish.{package_name};\n\n'
             )
 
-        # Service file
+        # Generate consolidated enums file if schema has enums
+        if self.proto_dict[schema_name]["enums"]:
+            enum_file_name = f"{self.schema_to_file_name(schema_name)}_enums.proto"
+            enum_file_path = os.path.join(schema_dir, enum_file_name)
+
+            # Track imports needed for enums (currently none needed)
+            enum_imports = set()
+
+            with open(enum_file_path, "w", encoding="utf-8") as ef:
+                ef.write(common_header())
+                ef.write(generate_imports(enum_imports))
+                ef.write("// Enum Definitions\n\n")
+
+                for enum in self.proto_dict[schema_name]["enums"]:
+                    values = []
+                    for i, field in enumerate(enum[1]):
+                        name = self.title_to_snake(enum[0]).upper() + "_" + self.title_to_snake(field[0]).upper()
+                        enum_json_name = field[0]
+                        values.append({"name": name, "comment": field[1], "json_name": enum_json_name, "number": i})
+
+                    rendered_enum = Template(ProtoMessageTemplates.ENUM_TEMPLATE).render(
+                        enum_name=enum[0], values=values
+                    )
+                    ef.write(rendered_enum)
+
+        # Generate consolidated messages file
+        messages_file_name = f"{self.schema_to_file_name(schema_name)}.proto"
+        messages_file_path = os.path.join(schema_dir, messages_file_name)
+
+        # Track imports needed for messages
+        message_imports = set()
+
+        # Import enum file if it exists
+        if self.proto_dict[schema_name]["enums"]:
+            enum_file = f"redfish/{self.schema_to_dir_name(schema_name)}/{self.schema_to_file_name(schema_name)}_enums.proto"
+            message_imports.add(enum_file)
+
+        # Collect all messages and enums for reference checking
+        all_local_msgs = {m[0] for m in self.proto_dict[schema_name]["messages"]}
+        all_local_enums = {m[0] for m in self.proto_dict[schema_name]["enums"]}
+
+        # Analyze imports needed
+        for message in self.proto_dict[schema_name]["messages"]:
+            for field in message[1]:
+                field_type = field[0]
+
+                # Check for odata types (format: redfish.odata.Type or Redfish.odata.type)
+                if "odata" in field_type.lower() and ("redfish.odata." in field_type.lower() or field_type.startswith("Redfish.odata.")):
+                    message_imports.add("redfish/odata/odata.proto")
+
+                # Check for resource types
+                elif "resource" in field_type.lower() and ("redfish.resource." in field_type.lower() or field_type.startswith("Redfish.Resource.") or field_type.startswith("Redfish.resource.")):
+                    message_imports.add("redfish/resource/resource.proto")
+
+                # Check for cross-schema references (format: Redfish.{Schema}.{Type})
+                elif field_type.startswith("Redfish.") and "." in field_type[8:]:
+                    parts = field_type.split(".")
+                    foreign_schema = parts[1]
+                    # Don't import self, odata, or resource
+                    if foreign_schema.lower() not in [schema_name.lower(), "odata", "resource"]:
+                        foreign_dir = self.schema_to_dir_name(foreign_schema)
+                        foreign_file = self.schema_to_file_name(foreign_schema)
+                        message_imports.add(f"redfish/{foreign_dir}/{foreign_file}.proto")
+
+        # Write messages file
+        with open(messages_file_path, "w", encoding="utf-8") as mf:
+            mf.write(common_header())
+            mf.write(generate_imports(message_imports))
+            mf.write("// Message Definitions\n\n")
+
+            for message in self.proto_dict[schema_name]["messages"]:
+                values = []
+                for i, field in enumerate(message[1]):
+                    field_name = self.title_to_snake(field[1])
+                    values.append({
+                        "type": field[0],
+                        "name": field_name,
+                        "json_name": field[3],
+                        "comment": field[2],
+                        "number": i + 1,
+                        "repeated": field[4]
+                    })
+
+                rendered_message = Template(ProtoMessageTemplates.MESSAGE_TEMPLATE).render(
+                    message_name=message[0], fields=values
+                )
+                mf.write(rendered_message)
+
+        # Generate service file if schema has main resource
         messageparts = [m[0] for m in self.proto_dict[schema_name]["messages"]]
         if schema_name in messageparts:
-            service_file_path = os.path.join(services_dir, f"{schema_name}_service.proto")
+            service_file_name = f"{self.schema_to_file_name(schema_name)}_service.proto"
+            service_file_path = os.path.join(schema_dir, service_file_name)
+
             with open(service_file_path, "w", encoding="utf-8") as svc:
                 svc.write(common_header())
-                # Import the message for the resource
-                svc.write(f'import "{schema_name}/messages/{schema_name}.proto";\n')
+
+                # Import the main message file and odata
+                msg_file = f"redfish/{self.schema_to_dir_name(schema_name)}/{self.schema_to_file_name(schema_name)}.proto"
+                svc.write(f'import "{msg_file}";\n')
+                svc.write('import "redfish/odata/odata.proto";\n\n')
+
+                # Service definition
                 get_rpc = {
                     "name": f"Get{schema_name}",
                     "requestType": f"Get{schema_name}Request",
@@ -645,82 +735,6 @@ class JSONtoProto:
                 svc.write(rendered_service)
                 rendered_resource = Template(ProtoMessageTemplates.GET_RESOURCE_TEMPLATE).render(schema_name=schema_name)
                 svc.write(rendered_resource)
-
-        # Enums
-        for enum in self.proto_dict[schema_name]["enums"]:
-            enum_file_path = os.path.join(enums_dir, f"{enum[0]}.proto")
-            with open(enum_file_path, "w", encoding="utf-8") as ef:
-                ef.write(common_header())
-                ef.write("// Enum Definition\n")
-                values = []
-                for i, field in enumerate(enum[1]):
-                    name = self.title_to_snake(enum[0]).upper() + "_" + self.title_to_snake(field[0]).upper()
-                    enum_json_name = field[0]
-                    values.append({"name": name, "comment": field[1], "json_name": enum_json_name, "number": i})
-                rendered_enum = Template(ProtoMessageTemplates.ENUM_TEMPLATE).render(
-                    enum_name=enum[0], values=values
-                )
-                ef.write(rendered_enum)
-
-        # Messages
-        all_local_msgs = {m[0] for m in self.proto_dict[schema_name]["messages"]}
-        all_local_enums = {m[0] for m in self.proto_dict[schema_name]["enums"]}
-        for message in self.proto_dict[schema_name]["messages"]:
-            message_file_path = os.path.join(messages_dir, f"{message[0]}.proto")
-            # Collect local references that need importing
-            needed_imports = set()
-            for field in message[1]:
-                field_type = field[0]
-                # Foreign message check
-                if field_type.startswith("Redfish.") and "." in field_type[8:]:
-                    if field_type == "Redfish.TelemetryData.TelemetryDataTypes":
-                        print("here")
-                    # Given Redfish.OtherSchema.TypeName
-                    # Not defined in same schema, add path to imports
-                    parts = field_type.split(".")
-                    foreign_schema = parts[1]
-                    foreign_type = parts[2]
-
-                    # Determine whether message or enum
-                    all_foreign_msgs = {m[0] for m in self.proto_dict[foreign_schema]["messages"]}
-                    all_foreign_enums = {m[0] for m in self.proto_dict[foreign_schema]["enums"]}
-                    if foreign_type in all_foreign_msgs:
-                        needed_imports.add((foreign_schema, foreign_type, "message"))
-                    elif foreign_type in all_foreign_enums:
-                        needed_imports.add((foreign_schema, foreign_type, "enum"))
-
-                # Local message check
-                elif field_type in all_local_msgs and field_type != message[0]:
-                    needed_imports.add((schema_name, field_type, "message"))
-
-                elif field_type in all_local_enums and field_type != message[0]:
-                    needed_imports.add((schema_name, field_type, "enum"))
-
-            # Write the message file
-            with open(message_file_path, "w", encoding="utf-8") as mf:
-                mf.write(common_header())
-                for refmsg in needed_imports:
-                    if refmsg[2] == "message":
-                        mf.write(f'import "{refmsg[0]}/messages/{refmsg[1]}.proto";\n')
-                    elif refmsg[2] == "enum":
-                        mf.write(f'import "{refmsg[0]}/enums/{refmsg[1]}.proto";\n')
-                mf.write("// Message Definition\n")
-
-                values = []
-                for i, field in enumerate(message[1]):
-                    field_name = self.title_to_snake(field[1])
-                    values.append({
-                        "type": field[0],
-                        "name": field_name,
-                        "json_name": field[3],
-                        "comment": field[2],
-                        "number": i + 1,
-                        "repeated": field[4]
-                    })
-                rendered_message = Template(ProtoMessageTemplates.MESSAGE_TEMPLATE).render(
-                    message_name=message[0], fields=values
-                )
-                mf.write(rendered_message)
 
 if __name__ == "__main__":
     # Get the name if provided:
