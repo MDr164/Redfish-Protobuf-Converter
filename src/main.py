@@ -611,12 +611,18 @@ class JSONtoProto:
         os.makedirs(enums_dir, exist_ok=True)
         os.makedirs(messages_dir, exist_ok=True)
 
+        def generate_imports(needed_imports):
+            """Generate import statements from set of import paths."""
+            if not needed_imports:
+                return ""
+            imports = sorted(needed_imports)
+            return "\n".join(f'import "{imp}";' for imp in imports) + "\n\n"
+
         def common_header():
+            package_name = self.schema_to_package_name(schema_name)
             return (
                 'syntax = "proto3";\n'
-                f'package Redfish.{schema_name};\n\n'
-                'import "odata.proto";\n'
-                'import "Resource.proto";\n'
+                f'package redfish.{package_name};\n\n'
             )
 
         # Service file
