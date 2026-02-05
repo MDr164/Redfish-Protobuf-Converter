@@ -3,17 +3,16 @@
 // License: BSD 3-Clause License. For full text see link: https://github.com/DMTF/Redfish-Protobuf-Converter/blob/main/LICENSE.md
 
 syntax = "proto3";
-package Redfish.Resource;
-option go_package="Redfish/Resource";
+package redfish.resource;
 
-import "odata.proto";
+import "redfish/odata/odata.proto";
 import "google/protobuf/descriptor.proto";
 
 extend google.protobuf.EnumValueOptions {
-    optional enum_json_name json_name = 5000;
+    optional EnumJsonName json_name = 5000;
 }
 
-message enum_json_name {
+message EnumJsonName {
     string Name = 1;
 }
 
@@ -27,7 +26,7 @@ service ResourceProtoService {
 
 
 message GetResourceRequest {
-    Redfish.odata.idRef id = 1;
+    redfish.odata.IdRef id = 1;
 }
 
 message GetResourceResponse {
@@ -149,13 +148,13 @@ enum Reference {
 // Message Definitions
 //
 message Condition {
-    optional Redfish.odata.idRef log_entry = 1 [json_name = "LogEntry"]; // The link to the log entry created for this condition.['LogEntry', 'LogEntry']
+    optional redfish.odata.IdRef log_entry = 1 [json_name = "LogEntry"]; // The link to the log entry created for this condition.['LogEntry', 'LogEntry']
     optional string message = 2 [json_name = "Message"]; // The human-readable message for this condition.
     repeated string message_args = 3 [json_name = "MessageArgs"]; // An array of message arguments that are substituted for the arguments in the message when looked up in the message registry.
     optional string message_id = 4 [json_name = "MessageId"]; // The identifier for the message.
-    optional Redfish.odata.idRef origin_of_condition = 5 [json_name = "OriginOfCondition"]; // A link to the resource or object that originated the condition.
+    optional redfish.odata.IdRef origin_of_condition = 5 [json_name = "OriginOfCondition"]; // A link to the resource or object that originated the condition.
     optional string resolution = 6 [json_name = "Resolution"]; // Suggestions on how to resolve the condition.
-    repeated Redfish.odata.idRef resolution_steps = 7 [json_name = "ResolutionSteps"]; // The list of recommended steps to resolve the condition.['ResolutionStep', 'ResolutionStep']
+    repeated redfish.odata.IdRef resolution_steps = 7 [json_name = "ResolutionSteps"]; // The list of recommended steps to resolve the condition.['ResolutionStep', 'ResolutionStep']
     optional Health severity = 8 [json_name = "Severity"]; // The severity of the condition.
     optional string timestamp = 9 [json_name = "Timestamp"]; // The time the condition occurred.
     optional string user_authentication_source = 10 [json_name = "UserAuthenticationSource"]; // The source of authentication for the username property associated with the condition.
@@ -194,15 +193,15 @@ message Name {
 }
 
 message ReferenceableMember {
-    optional Redfish.odata.id odataid = 1 [json_name = "@odata.id"];
+    optional redfish.odata.Id odataid = 1 [json_name = "@odata.id"];
     optional string member_id = 2 [json_name = "MemberId"]; // The unique identifier for the member within an array.
 }
 
 message ResourceCollection {
-    optional Redfish.odata.context odatacontext = 1 [json_name = "@odata.context"];
-    optional Redfish.odata.etag odataetag = 2 [json_name = "@odata.etag"];
-    optional Redfish.odata.id odataid = 3 [json_name = "@odata.id"];
-    optional Redfish.odata.type odatatype = 4 [json_name = "@odata.type"];
+    optional redfish.odata.Context odatacontext = 1 [json_name = "@odata.context"];
+    optional redfish.odata.Etag odataetag = 2 [json_name = "@odata.etag"];
+    optional redfish.odata.Id odataid = 3 [json_name = "@odata.id"];
+    optional redfish.odata.Type odatatype = 4 [json_name = "@odata.type"];
     optional Description description = 5 [json_name = "Description"];
     optional Name name = 6 [json_name = "Name"];
 }
@@ -287,10 +286,10 @@ message PostalAddress {
 }
 
 message Resource {
-    optional Redfish.odata.context odatacontext = 1 [json_name = "@odata.context"];
-    optional Redfish.odata.etag odataetag = 2 [json_name = "@odata.etag"];
-    optional Redfish.odata.id odataid = 3 [json_name = "@odata.id"];
-    optional Redfish.odata.type odatatype = 4 [json_name = "@odata.type"];
+    optional redfish.odata.Context odatacontext = 1 [json_name = "@odata.context"];
+    optional redfish.odata.Etag odataetag = 2 [json_name = "@odata.etag"];
+    optional redfish.odata.Id odataid = 3 [json_name = "@odata.id"];
+    optional redfish.odata.Type odatatype = 4 [json_name = "@odata.type"];
     optional Description description = 5 [json_name = "Description"];
     optional Id id = 6 [json_name = "Id"];
     optional Name name = 7 [json_name = "Name"];

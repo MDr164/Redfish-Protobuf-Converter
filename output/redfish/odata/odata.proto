@@ -1,0 +1,38 @@
+// Copyright Notice:
+// Copyright 2025 DMTF. All rights reserved.
+// License: BSD 3-Clause License. For full text see link: https://github.com/DMTF/Redfish-Protobuf-Converter/blob/main/LICENSE.md
+
+syntax = "proto3";
+package redfish.odata;
+
+//
+// OData Common Types
+//
+
+message Context {
+    string context = 1 [json_name = "@odata.context"];
+}
+
+message Id {
+    string id = 1 [json_name = "@odata.id"];
+}
+
+message IdRef {
+    string odata_id = 1 [json_name = "@odata.id"];
+}
+
+message Type {
+    string type = 1 [json_name = "@odata.type"];
+}
+
+message Count {
+    int32 count = 1 [json_name = "@odata.count"];
+}
+
+message Etag {
+    string etag = 1 [json_name = "@odata.etag"];
+}
+
+message NextLink {
+    string next_link = 1 [json_name = "@odata.nextLink"];
+}
