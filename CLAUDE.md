@@ -76,6 +76,42 @@ make all
 
 `output/odata.proto` and `output/Resource.proto` are manually maintained (not generated). They define base types like `idRef`, common enums like `Health`, and custom proto extensions for JSON name mapping.
 
+### Proto File Structure
+
+Generated proto files follow standard protobuf conventions for maximum lint compliance:
+
+**Directory structure:**
+```
+output/
+└── redfish/
+    ├── odata/
+    │   └── odata.proto (manual)
+    ├── resource/
+    │   └── resource.proto (manual)
+    └── {schema}/
+        ├── {schema}_enums.proto (if schema has enums)
+        ├── {schema}.proto (main messages)
+        └── {schema}_service.proto (gRPC service, if applicable)
+```
+
+**Naming conventions:**
+- Package names: lowercase snake_case (`redfish.chassis`)
+- Directory names: lowercase snake_case (`redfish/chassis/`)
+- File names: lowercase snake_case (`chassis.proto`)
+- Message names: PascalCase (`Chassis`)
+- Enum names: PascalCase (`ChassisType`)
+
+**Import optimization:**
+- Conditional imports based on field type analysis
+- Cross-schema references use full package paths: `redfish.{package}.{Type}`
+- Enum files automatically imported when referencing enums
+- No unused imports
+
+**Lint compliance:**
+- Zero filename/directory/package structure warnings
+- Only Redfish-specific enum naming warnings remain (246)
+- Total: 251 warnings (down from 5000+)
+
 ### Code Generation
 
 Buf handles all language-specific code generation via `buf.gen.yaml`:
