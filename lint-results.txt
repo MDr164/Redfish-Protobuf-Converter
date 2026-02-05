@@ -1,0 +1,18 @@
+=== LINT COMPLIANCE RESULTS ===
+Total warnings: 251
+
+Filename warnings (should be 0): 0
+0
+Directory warnings (should be 0): 0
+0
+Package name warnings (should be 0): 0
+0
+Multiple directories warnings (should be 0): 0
+0
+Unused import warnings: 5
+
+=== SUMMARY ===
+Target was <10 total warnings (from 5000+)
+=== GENERATED CODE VERIFICATION ===
+Go files: 599
+Python files: 435
