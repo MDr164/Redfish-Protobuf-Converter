@@ -166,3 +166,7 @@ cython_debug/
 downloads/
 schema/*.json
 schema/*.zip
+
+# Generated code
+gen/
+go-output/
