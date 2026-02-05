@@ -581,11 +581,10 @@ class JSONtoProto:
         os.makedirs(enums_dir, exist_ok=True)
         os.makedirs(messages_dir, exist_ok=True)
 
-        def common_header(type):
+        def common_header():
             return (
                 'syntax = "proto3";\n'
-                f'package Redfish.{schema_name};\n'
-                f'option go_package="Redfish/{schema_name}/{type}";\n\n'
+                f'package Redfish.{schema_name};\n\n'
                 'import "odata.proto";\n'
                 'import "Resource.proto";\n'
             )
@@ -595,7 +594,7 @@ class JSONtoProto:
         if schema_name in messageparts:
             service_file_path = os.path.join(services_dir, f"{schema_name}_service.proto")
             with open(service_file_path, "w", encoding="utf-8") as svc:
-                svc.write(common_header(f"{schema_name}RPC"))
+                svc.write(common_header())
                 # Import the message for the resource
                 svc.write(f'import "{schema_name}/messages/{schema_name}.proto";\n')
                 get_rpc = {
@@ -615,7 +614,7 @@ class JSONtoProto:
         for enum in self.proto_dict[schema_name]["enums"]:
             enum_file_path = os.path.join(enums_dir, f"{enum[0]}.proto")
             with open(enum_file_path, "w", encoding="utf-8") as ef:
-                ef.write(common_header(enum[0]))
+                ef.write(common_header())
                 ef.write("// Enum Definition\n")
                 values = []
                 for i, field in enumerate(enum[1]):
@@ -663,7 +662,7 @@ class JSONtoProto:
 
             # Write the message file
             with open(message_file_path, "w", encoding="utf-8") as mf:
-                mf.write(common_header(message[0]))
+                mf.write(common_header())
                 for refmsg in needed_imports:
                     if refmsg[2] == "message":
                         mf.write(f'import "{refmsg[0]}/messages/{refmsg[1]}.proto";\n')
