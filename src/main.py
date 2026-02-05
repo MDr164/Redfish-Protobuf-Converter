@@ -36,7 +36,7 @@ service {{ service_name }} {\
 
     GET_RESOURCE_TEMPLATE = """\
 message Get{{ schema_name }}Request {
-    Redfish.odata.idRef id = 1;
+    redfish.odata.IdRef id = 1;
 }
 
 message Get{{ schema_name }}Response {
@@ -62,7 +62,7 @@ message {{ message_name }} {\
 enum {{ enum_name }} {\
     {% for value in values %}
     {{ value.name }} = {{ value.number }}\
-{% if value.json_name %} [(Resource.json_name) = { Name: "{{ value.json_name }}" }]{% endif %}; \
+{% if value.json_name %} [(redfish.resource.json_name) = { Name: "{{ value.json_name }}" }]{% endif %}; \
 // {{ value.comment }}\
     {% endfor %}
 }
@@ -348,17 +348,70 @@ class JSONtoProto:
             new_string = new_string.replace(old, new)
         return new_string
 
-    def reformat_odata_property(self, to_reformat):
+    def reformat_odata_property(self, to_reformat, as_field_name=False):
         """
-        Given an odata property name, reformat it to comply with protobuf spec
-        Eg: @odata.etag -> OdataEtag
-        Or: Thing@odata.count -> ThingOdataCount
+        Given an odata property name, reformat it to comply with protobuf spec.
+
+        Args:
+            to_reformat: The odata property name (e.g., "@odata.context", "idRef")
+            as_field_name: If True, return lowercase field name (e.g., "odatacontext")
+                          If False, return capitalized type name (e.g., "Context")
+
+        Returns:
+            For field names: "odatacontext", "odataid", "odatatype", "odataetag"
+            For type names: "Context", "IdRef", "Type", "Etag", etc.
         """
         # Remove the @ symbol and split by dot
         parts = to_reformat.replace("@", "").split(".")
-        # Capitalize each part and join them
-        reformatted = "".join(part for part in parts)
-        return reformatted
+
+        # Handle single-part odata references (e.g., "idRef", "context")
+        # Check if it's an odata type even without the "odata." prefix
+        if len(parts) == 1:
+            normalized = parts[0].lower()
+            # Map of odata type names (case-insensitive)
+            odata_type_map = {
+                "id": "IdRef",
+                "idref": "IdRef",
+                "context": "Context",
+                "type": "Type",
+                "etag": "Etag",
+                "count": "Count",
+                "nextlink": "NextLink",
+            }
+            if normalized in odata_type_map:
+                if as_field_name:
+                    return f"odata{normalized}"
+                else:
+                    return odata_type_map[normalized]
+            # Not an odata type, capitalize normally
+            return parts[0] if not as_field_name else parts[0].lower()
+
+        # Handle multi-part names (e.g., "odata.context", "@odata.id")
+        if len(parts) >= 2 and parts[0].lower() == "odata":
+            # Normalize to lowercase for comparison
+            property_name = parts[-1].lower()
+
+            if as_field_name:
+                # For field names, use lowercase concatenation
+                # @odata.context -> odatacontext
+                # @odata.id -> odataid
+                return f"odata{property_name}"
+            else:
+                # For type names, map to proto message types
+                odata_type_map = {
+                    "id": "IdRef",
+                    "idref": "IdRef",
+                    "context": "Context",
+                    "type": "Type",
+                    "etag": "Etag",
+                    "count": "Count",
+                    "nextlink": "NextLink",
+                }
+                return odata_type_map.get(property_name, parts[-1].capitalize())
+        else:
+            # Fallback: capitalize each part and join
+            reformatted = "".join(part.capitalize() for part in parts)
+            return reformatted
 
     def convert_to_proto(self, schema_name):
         """
@@ -433,7 +486,7 @@ class JSONtoProto:
                         # if schema_name != "odata":
                         #     print(f"Skipping odata property {property_name}")
                         #     continue
-                        reformatted = self.reformat_odata_property(property_name)
+                        reformatted = self.reformat_odata_property(property_name, as_field_name=True)
                         # print(f"Reformatted odata property {property_name} to {reformatted}")
                         property_name = reformatted
 
@@ -627,8 +680,10 @@ class JSONtoProto:
             enum_file_name = f"{self.schema_to_file_name(schema_name)}_enums.proto"
             enum_file_path = os.path.join(schema_dir, enum_file_name)
 
-            # Track imports needed for enums (currently none needed)
+            # Track imports needed for enums
             enum_imports = set()
+            # Always import resource.proto for json_name extension
+            enum_imports.add("redfish/resource/resource.proto")
 
             with open(enum_file_path, "w", encoding="utf-8") as ef:
                 ef.write(common_header())
@@ -680,6 +735,8 @@ class JSONtoProto:
                 elif field_type.startswith("redfish.") and "." in field_type[8:]:
                     parts = field_type.split(".")
                     foreign_package = parts[1]
+                    foreign_type = parts[2] if len(parts) > 2 else None
+
                     # Don't import self, odata, or resource
                     if foreign_package.lower() not in [self.schema_to_package_name(schema_name).lower(), "odata", "resource"]:
                         # Convert package name to schema name for lookup
@@ -694,7 +751,18 @@ class JSONtoProto:
                         if foreign_schema:
                             foreign_dir = self.schema_to_dir_name(foreign_schema)
                             foreign_file = self.schema_to_file_name(foreign_schema)
-                            message_imports.add(f"redfish/{foreign_dir}/{foreign_file}.proto")
+
+                            # Check if referenced type is an enum or message
+                            is_enum = False
+                            if foreign_type:
+                                foreign_enums = {e[0] for e in self.proto_dict[foreign_schema]["enums"]}
+                                is_enum = foreign_type in foreign_enums
+
+                            # Import enum file for enums, message file for messages
+                            if is_enum:
+                                message_imports.add(f"redfish/{foreign_dir}/{foreign_file}_enums.proto")
+                            else:
+                                message_imports.add(f"redfish/{foreign_dir}/{foreign_file}.proto")
 
         # Write messages file
         with open(messages_file_path, "w", encoding="utf-8") as mf:
