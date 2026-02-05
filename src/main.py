@@ -150,7 +150,7 @@ class JSONtoProto:
         """
 
         # These files require special handling
-        exclude_list = ["Manifest.json", "odata-v4.json", "odata.4.0.0.json", "redfish-schema-v1.json", "redfish-schema.1.0.0.json"]
+        exclude_list = ["Manifest.json", "odata-v4.json", "odata.4.0.0.json", "redfish-schema-v1.json", "redfish-schema.1.0.0.json", "redfish-payload-annotations-v1.json"]
 
         schema_files = os.listdir(SCHEMA_LOCATION)
         schema_dict = {}
@@ -257,6 +257,15 @@ class JSONtoProto:
 
     def create_proto_dict(self):
         self.proto_dict = {}
+
+        # Add manual schemas that are not in schema_dict
+        manual_schemas = ["odata", "Resource"]
+        for schema in manual_schemas:
+            self.proto_dict[schema] = {}
+            self.proto_dict[schema]["imports"] = []
+            self.proto_dict[schema]["enums"] = []
+            self.proto_dict[schema]["services"] = []
+            self.proto_dict[schema]["messages"] = []
 
         for schema in self.schema_dict:
             self.proto_dict[schema] = {}
